@@ -37,3 +37,7 @@ npm run hub
 ## Stack
 
 Node.js, Claude Code, Codex, GitHub Actions, Azure DevOps and GitHub APIs, xterm.js, node-pty, Playwright.
+
+## License
+
+MIT. See `LICENSE`.
