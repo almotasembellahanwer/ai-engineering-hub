@@ -1,0 +1,35 @@
+#!/bin/sh
+fail=0
+
+synced=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)synced/')
+if [ -n "$synced" ]; then
+  echo "pre-commit: claude.ai synced files staged:"
+  echo "$synced" | head -5
+  fail=1
+fi
+
+added=$(git diff --cached -U0 --no-color --diff-filter=ACMR -- . ':(exclude).githooks' | grep -E '^\+' | grep -vE '^\+\+\+ ' | sed 's/^+//')
+
+hits=$(echo "$added" | grep -nE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' | grep -vE '@[A-Za-z0-9.-]+\.invalid([^A-Za-z0-9.-]|$)')
+if [ -n "$hits" ]; then
+  echo "pre-commit: email address in staged changes:"
+  echo "$hits" | head -5
+  fail=1
+fi
+
+hits=$(echo "$added" | grep -nE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|sk-ant-|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY')
+if [ -n "$hits" ]; then
+  echo "pre-commit: token or key in staged changes:"
+  echo "$hits" | head -5
+  fail=1
+fi
+
+hits=$(echo "$added" | grep -nE 'â€|Ã©|Ã¢|Â ')
+if [ -n "$hits" ]; then
+  echo "pre-commit: broken UTF-8 (mojibake) in staged changes:"
+  echo "$hits" | head -5
+  fail=1
+fi
+
+[ $fail -eq 0 ] || echo "pre-commit: fix the above"
+exit $fail

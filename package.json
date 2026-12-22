@@ -1,0 +1,19 @@
+{
+  "name": "ai-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hub": "node ui/server.mjs",
+    "test": "node --test \"ui/test/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-pty": "^1.1.0",
+    "playwright-core": "1.64.1",
+    "ws": "^8.23.1"
+  }
+}

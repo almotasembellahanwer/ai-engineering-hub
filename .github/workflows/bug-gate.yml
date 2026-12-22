@@ -1,0 +1,60 @@
+name: bug-gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bug-gate
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out run state
+        id: runs
+        run: |
+          if git ls-remote --exit-code --heads origin bug-runs >/dev/null; then
+            git fetch --depth 1 origin bug-runs:bug-runs
+            git worktree add runs bug-runs
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No bug-runs branch yet: the schedule has never been switched on."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.runs.outputs.present == 'true'
+        with:
+          node-version: 22
+
+      - name: Decide
+        id: gate
+        if: steps.runs.outputs.present == 'true'
+        env:
+          ADO_PAT: ${{ secrets.ADO_PAT }}
+        run: node agents/chains/gate.mjs runs
+
+      - name: Queue
+        id: queue
+        if: ${{ !cancelled() && steps.gate.outputs.fire == 'true' }}
+        env:
+          ADO_PAT: ${{ secrets.ADO_PAT }}
+          BOT_NAME: bug-gate
+          BOT_DOMAIN: users.noreply.github.com
+        run: |
+          git -C runs config user.name "bug-gate"
+          git -C runs config user.email "${BOT_NAME}@${BOT_DOMAIN}"
+          node agents/chains/push-queue.mjs runs
+
+      - name: Fire the cloud run
+        if: ${{ !cancelled() && steps.queue.outputs.pushed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/${{ github.repository }}/dispatches" -f event_type=bug-gate

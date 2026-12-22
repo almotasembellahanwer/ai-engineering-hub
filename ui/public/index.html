@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>AI Hub office</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
+  <link rel="stylesheet" href="/vendor/xterm.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <h1 class="brand"><span class="brand-mark" aria-hidden="true"></span>ai-hub</h1>
+      <fieldset id="office-fields" class="office-fields" disabled>
+        <legend class="visually-hidden">Office hours</legend>
+        <button type="button" id="office-enabled" class="switch master-switch" aria-pressed="mixed">Office hours unknown</button>
+        <label class="inline-field">Runner
+          <select id="runner"></select>
+        </label>
+        <button type="button" id="schedule-prs" class="switch" aria-pressed="mixed">Open PRs unknown · also for bug runs you start</button>
+      </fieldset>
+      <button type="button" id="apply" class="primary">Apply setup</button>
+    </header>
+    <div class="notices">
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p id="runner-notice" class="notice" role="status" hidden>Runner is local: scheduled bug runs start on this PC while the hub is running.</p>
+      <p id="schedule-note" class="schedule-note"></p>
+    </div>
+
+    <section id="ask-me" class="ask-me" aria-label="Ask me" hidden></section>
+
+    <main id="floor-view" class="floor-view" aria-label="Office">
+      <div id="rooms" class="floor-plan"></div>
+    </main>
+
+    <aside class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title" class="panel-title">No system selected</h2>
+      <div id="tabs" class="tabs" role="tablist" aria-label="System details">
+        <button type="button" role="tab" id="tab-runs" aria-controls="panel-runs" data-tab="runs">Runs</button>
+        <button type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" data-tab="schedule">Schedule</button>
+        <button type="button" role="tab" id="tab-repos" aria-controls="panel-repos" data-tab="repos">Repos</button>
+        <button type="button" role="tab" id="tab-cycles" aria-controls="panel-cycles" data-tab="cycles">Cycles</button>
+        <button type="button" role="tab" id="tab-skills" aria-controls="panel-skills" data-tab="skills">Skills</button>
+        <button type="button" role="tab" id="tab-hours" aria-controls="panel-hours" data-tab="hours">Hours</button>
+      </div>
+      <div id="panel-runs" class="tab-panel" role="tabpanel" aria-labelledby="tab-runs" tabindex="0"></div>
+      <div id="panel-schedule" class="tab-panel" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0" hidden></div>
+      <div id="panel-repos" class="tab-panel" role="tabpanel" aria-labelledby="tab-repos" tabindex="0" hidden>
+        <ul id="repo-chips" class="repo-chips" aria-label="Repos the agent works in"></ul>
+        <div class="system-actions">
+          <button type="button" id="make-active" class="ghost">Make active system</button>
+          <button type="button" id="edit-system" class="ghost">Edit system</button>
+        </div>
+      </div>
+      <div id="panel-cycles" class="tab-panel" role="tabpanel" aria-labelledby="tab-cycles" tabindex="0" hidden>
+        <p class="shared">Shared by every system.</p>
+        <ul id="cycle-list" class="cycle-list"></ul>
+      </div>
+      <div id="panel-skills" class="tab-panel" role="tabpanel" aria-labelledby="tab-skills" tabindex="0" hidden>
+        <p class="shared">Shared by every system.</p>
+        <p id="plan-summary" class="plan-summary" aria-live="polite"></p>
+        <ul id="categories" class="category-list"></ul>
+      </div>
+      <div id="panel-hours" class="tab-panel" role="tabpanel" aria-labelledby="tab-hours" tabindex="0" hidden>
+        <p class="shared">Shared by every system. A system runs only inside office hours.</p>
+        <fieldset id="hours-fields" class="hours-fields" disabled>
+          <legend class="visually-hidden">Office hours window</legend>
+          <div id="office-window" class="window-controls"></div>
+        </fieldset>
+        <section id="limits" class="limits" aria-labelledby="limits-title"></section>
+      </div>
+    </aside>
+
+    <nav class="dock" aria-label="Systems">
+      <ul id="cards" class="cards"></ul>
+      <button type="button" id="new-system" class="ghost new-system">New system</button>
+    </nav>
+  </div>
+
+  <dialog id="system-dialog" aria-labelledby="dialog-title">
+    <form id="system-form" method="dialog">
+      <h2 id="dialog-title">New system</h2>
+      <label class="field">
+        <span class="eyebrow">Name</span>
+        <input id="system-name" required autocomplete="off">
+      </label>
+      <div class="field">
+        <span class="eyebrow">Main repo</span>
+        <div id="main-repo"></div>
+      </div>
+      <div class="field">
+        <span class="eyebrow">Related repos</span>
+        <div id="related-repos" class="repo-rows"></div>
+        <button type="button" id="add-related" class="ghost">+ Add related repo</button>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="delete-system" class="danger">Delete system</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-edit" class="ghost">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="terminal-dialog" class="terminal-dialog" aria-labelledby="terminal-title">
+    <div class="terminal-head">
+      <h2 id="terminal-title">Agent</h2>
+      <span id="terminal-state" class="terminal-state" role="status"></span>
+      <button type="button" id="terminal-stop" class="ghost danger">Stop</button>
+      <button type="button" id="terminal-close" class="ghost">Close</button>
+    </div>
+    <p id="terminal-hint" class="terminal-hint"></p>
+    <div id="terminal-screen" class="terminal-screen"></div>
+  </dialog>
+
+  <dialog id="plan-dialog" aria-labelledby="plan-dialog-title">
+    <form id="plan-form" method="dialog">
+      <h2 id="plan-dialog-title">New plan</h2>
+      <label class="field">
+        <span class="eyebrow">Name</span>
+        <input id="plan-name" required autocomplete="off">
+      </label>
+      <div id="plan-roles"></div>
+      <div class="dialog-actions">
+        <button type="button" id="delete-plan" class="danger">Delete plan</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-plan" class="ghost">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-fit.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

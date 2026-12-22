@@ -1,0 +1,25 @@
+# Secrets and machine-local files: never commit
+*.local.*
+.env
+.env.*
+*credentials*
+auth.json
+*.pem
+*.key
+*.sqlite
+*.sqlite-*
+
+# Overrides ~/.gitignore_global (TODO.md)
+!docs/archive/migration-2026-11/todo.md
+
+# claude.ai skill sync; never commit if it reappears here
+agents/skills/synced/
+
+# Token audit reports hold session details
+reports/
+
+# Tool state
+.DS_Store
+Thumbs.db
+node_modules/
+.local-runner/
